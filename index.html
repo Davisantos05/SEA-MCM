@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
   <script src="logic.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="cloud.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -28,7 +30,7 @@
     <div class="auth-showcase">
       <div class="auth-brand"><img src="assets/escudo-sea-mcm.jpeg" alt="Escudo"><div><b>SEA-MCM</b><small>Jogos Escolares · 2026</small></div></div>
       <div class="auth-feature"><span class="overline gold-text">SOCIEDADE ESPORTIVA E ACADÊMICA</span><h1>Um só lugar.<br><em>Todos os jogos.</em></h1><p>Organize campeonatos, acompanhe confrontos e descubra os campeões da ETEC Maria Cristina Medeiros.</p><div class="auth-figures"><div><span>☀</span><strong>Jogos de Verão</strong><small>Esportes e competições</small></div><div><span>❄</span><strong>Jogos de Inverno</strong><small>Tabuleiro e eletrônicos</small></div></div></div>
-      <div class="auth-copyright">© 2026 SEA-MCM — versão demonstrativa local</div>
+      <div class="auth-copyright">© 2026 SEA-MCM</div>
     </div>
     <div class="auth-login-area">
       <div class="login-panel">
@@ -52,20 +54,19 @@
             <input id="auth-password" type="password" placeholder="Sua senha" autocomplete="current-password" required>
             <button class="auth-primary" type="submit">Entrar <span>→</span></button>
           </form>
-          <div id="admin-demo-note" class="mini-help is-hidden">Conta de teste do organizador: senha <b>SEA2026!</b>. Não é a senha do Google.</div>
         </div>
         <div id="auth-signup-step" class="is-hidden">
           <button type="button" class="auth-back" data-action="auth-back">← Alterar e-mail</button>
           <form id="auth-signup-form" class="login-form">
             <input id="auth-new-name" placeholder="Seu nome" required maxlength="65">
-            <input id="auth-new-password" type="password" placeholder="Crie uma senha de teste (8+ caracteres)" minlength="8" required>
+            <input id="auth-new-password" type="password" placeholder="Crie uma senha local (8+ caracteres)" minlength="8" required>
             <button class="auth-primary" type="submit">Criar conta de visitante <span>→</span></button>
           </form>
-          <p class="mini-help">Use apenas uma senha inventada para o protótipo.</p>
+          <p class="mini-help">Este cadastro do navegador permite consultar os dados locais.</p>
         </div>
         <div id="auth-error" class="auth-error is-hidden" role="status"></div>
         <button type="button" class="guest-link" id="guest-login">Continuar como visitante <span>↗</span></button>
-        <p class="login-foot">Área pública sem cadastro • Login local de demonstração</p>
+        <p class="login-foot">Entre com Google para acompanhar os resultados sincronizados.</p>
       </div>
     </div>
   </section>
@@ -79,6 +80,7 @@
           <button data-page="verao" class="nav-link">☀ <span>Verão</span></button>
           <button data-page="inverno" class="nav-link">❄ <span>Inverno</span></button>
           <button data-page="partidas" class="nav-link">▣ <span>Partidas</span></button>
+          <button data-page="historico" class="nav-link">▣ <span>Histórico</span></button>
           <button data-page="classificacao" class="nav-link">▤ <span>Classificação</span></button>
           <button data-page="estatisticas" class="nav-link">◫ <span>Estatísticas</span></button>
           <button data-page="equipes" class="nav-link">♙ <span>Equipes</span></button>
@@ -89,9 +91,9 @@
         <div class="profile-box"><span class="account-avatar" id="account-avatar">V</span><div><b id="account-name">Visitante</b><small id="account-role">Público</small></div><button type="button" class="header-exit" data-action="logout" title="Sair">↪</button></div>
       </div>
     </header>
-    <div class="app-context-bar"><span id="context-label">PORTAL PÚBLICO · TEMPORADA 2026</span><div><span class="demo-indicator">● DADOS LOCAIS</span><button type="button" id="switch-mode" class="mode-button is-hidden" data-action="toggle-mode">Visão pública</button></div></div>
+    <div class="app-context-bar"><span id="context-label">PORTAL PÚBLICO · TEMPORADA 2026</span><div><span id="sync-status" role="status"></span><button type="button" id="local-backup" class="mode-button is-hidden" data-action="export-local">Exportar dados locais</button><button type="button" id="switch-mode" class="mode-button is-hidden" data-action="toggle-mode">Visão pública</button></div></div>
     <main class="content" id="content" tabindex="-1"></main>
-    <footer class="app-footer">🏆 SEA-MCM — Sociedade Esportiva e Acadêmica · ETEC Maria Cristina Medeiros <span>Protótipo local • Não sincronizado</span></footer>
+    <footer class="app-footer">🏆 SEA-MCM — Sociedade Esportiva e Acadêmica · ETEC Maria Cristina Medeiros </footer>
   </div>
 
   <dialog id="comp-dialog" class="form-dialog">
@@ -127,9 +129,40 @@
       <div class="form-grid"><label>Data<input name="date" type="date"></label><label>Horário<input name="time" type="time"></label></div>
       <label>Estado da partida<select name="status" id="match-status"><option value="scheduled">Agendada</option><option value="live">Em andamento</option><option value="finished">Finalizada</option></select></label>
       <div class="form-grid" id="score-grid"><label>Placar A *<input name="scoreA" type="number" min="0" max="999" step="1"></label><label>Placar B *<input name="scoreB" type="number" min="0" max="999" step="1"></label></div>
-      <p class="mini-help">Na eliminatória, empates não são aceitos nesta versão: registre um vencedor após o desempate.</p>
+      <p class="mini-help">No futsal e no EA FC, registre a cobrança de pênaltis em Detalhes após salvar um placar final empatado.</p>
       <div class="dialog-actions"><button type="button" class="btn secondary" data-close="match-dialog">Cancelar</button><button type="submit" class="btn primary">Salvar partida</button></div>
     </form>
+  </dialog>
+
+  <dialog id="match-detail" class="form-dialog" aria-labelledby="match-detail-title">
+    <div class="dialog-head"><h2 id="match-detail-title"></h2><button type="button" class="close" data-close="match-detail" aria-label="Fechar detalhes">×</button></div>
+    <p id="match-detail-score" class="winner-box"></p>
+    <section id="goal-detail">
+      <h3>Gols</h3>
+      <ol class="event-log" id="goal-log"></ol>
+      <form id="goal-form">
+        <div class="form-grid">
+          <label>Jogador<select name="player" required></select></label>
+          <label>Minuto (opcional)<input name="minute" type="number" min="0" max="150" step="1"></label>
+        </div>
+        <button type="submit" class="btn primary">Registrar gol</button>
+      </form>
+      <button type="button" class="btn secondary small event-undo" id="undo-goal" data-action="undo-match-event" data-event="goals">Remover último gol atribuído</button>
+    </section>
+    <section id="penalty-detail">
+      <h3>Disputa de pênaltis</h3>
+      <p id="penalty-summary"></p>
+      <ol class="event-log" id="penalty-log"></ol>
+      <p class="mini-help" id="penalty-hint" hidden>Cadastre pelo menos um jogador na equipe da próxima cobrança.</p>
+      <form id="penalty-form">
+        <div class="form-grid">
+          <label>Cobrador<select name="player" required></select></label>
+          <label>Resultado<select name="result"><option value="converted">Convertida</option><option value="missed">Perdida</option></select></label>
+        </div>
+        <button type="submit" class="btn primary">Registrar cobrança</button>
+      </form>
+      <button type="button" class="btn secondary small event-undo" id="undo-kick" data-action="undo-match-event" data-event="kicks">Remover última cobrança</button>
+    </section>
   </dialog>
 
   <dialog id="message-dialog" class="form-dialog small-dialog"><div class="dialog-head"><h2 id="message-title">Informação</h2><button type="button" class="close" data-close="message-dialog">×</button></div><p id="message-text"></p><div class="dialog-actions"><button class="btn primary" data-close="message-dialog" type="button">Entendi</button></div></dialog>

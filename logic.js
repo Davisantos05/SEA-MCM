@@ -10,7 +10,7 @@
     for (const m of matches || []) {
       if (m.status !== 'finished') continue;
       const a = rows.find(t => t.id === m.teamA), b = rows.find(t => t.id === m.teamB);
-      const sa = Number(m.scoreA), sb = Number(m.scoreB);
+      const sa = m.scoreA, sb = m.scoreB;
       if (!a || !b || !Number.isInteger(sa) || !Number.isInteger(sb) || sa<0 || sb<0) continue;
       a.j++; b.j++; a.gf+=sa; b.gf+=sb; a.gc+=sb; b.gc+=sa;
       if (sa > sb) { a.v++; a.p+=3; b.d++; }
@@ -43,10 +43,52 @@
     }
     return {matches,byes};
   }
-  function winners(matches){
-    if(matches.some(m=>m.status!=='finished')) return null;
-    if(matches.some(m=>Number(m.scoreA)===Number(m.scoreB))) return null;
-    return matches.map(m=>Number(m.scoreA)>Number(m.scoreB)?m.teamA:m.teamB);
+  const goalSports = ['futsal', 'fifa', 'rocket-league'];
+  const penaltySports = ['futsal', 'fifa'];
+
+  function shootout(match) {
+    const scored = [0, 0], attempts = [0, 0];
+    const teams = [match.teamA, match.teamB];
+    for (const kick of match.kicks || []) {
+      const side = attempts[0] === attempts[1] ? 0 : 1;
+      if (kick.teamId !== teams[side]) return { scored, attempts, nextTeam: null, winner: null };
+      attempts[side]++;
+      if (kick.converted) scored[side]++;
+    }
+    let winner = null;
+    for (const side of [0, 1]) {
+      const other = 1 - side;
+      const early = Math.min(...attempts) < 5 && scored[side] > scored[other] + 5 - attempts[other];
+      const completePair = attempts[0] === attempts[1] && attempts[side] >= 5 && scored[side] > scored[other];
+      if (early || completePair) winner = teams[side];
+    }
+    return { scored, attempts, winner, nextTeam: winner ? null : teams[attempts[0] === attempts[1] ? 0 : 1] };
   }
-  return {standings,roundRobin,eliminationPairs,winners};
+
+  function winnerOf(match) {
+    if (match.status !== 'finished' || !Number.isInteger(match.scoreA) || !Number.isInteger(match.scoreB)) return null;
+    if (match.scoreA > match.scoreB) return match.teamA;
+    if (match.scoreB > match.scoreA) return match.teamB;
+    return shootout(match).winner;
+  }
+
+  function winners(matches) {
+    const ids = matches.map(winnerOf);
+    return ids.some(winner => !winner) ? null : ids;
+  }
+
+  function scorers(competition) {
+    const rows = new Map();
+    for (const match of competition.matches) {
+      if (match.status === 'scheduled') continue;
+      for (const goal of match.goals || []) {
+        const key = JSON.stringify([goal.teamId, goal.playerId]);
+        if (!rows.has(key)) rows.set(key, { teamId: goal.teamId, playerId: goal.playerId, name: goal.name, goals: 0 });
+        rows.get(key).goals++;
+      }
+    }
+    return [...rows.values()].sort((a, b) => b.goals - a.goals || a.name.localeCompare(b.name, 'pt-BR'));
+  }
+
+  return { standings, roundRobin, eliminationPairs, goalSports, penaltySports, shootout, winnerOf, winners, scorers };
 });

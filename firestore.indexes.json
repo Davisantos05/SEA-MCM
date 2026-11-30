@@ -1,0 +1,25 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "seaMcmV2Competitions",
+      "fieldPath": "byes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seaMcmV2Players",
+      "fieldPath": "photo",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seaMcmV2Matches",
+      "fieldPath": "goals",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "seaMcmV2Matches",
+      "fieldPath": "kicks",
+      "indexes": []
+    }
+  ]
+}
