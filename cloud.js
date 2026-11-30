@@ -1,37 +1,76 @@
-/* O painel escreve somente após a confirmação da revisão no Firestore. */
+/* Supabase autoriza e grava cada revisão do campeonato em uma transação. */
 (function (root) {
   'use strict';
 
-  function create(firebase, cfg, emulator) {
-    const app = firebase.initializeApp(emulator ? { ...cfg, projectId: 'demo-sea-mcm' } : cfg);
-    const auth = app.auth();
-    const firestore = app.firestore();
-    if (emulator) {
-      auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
-      firestore.useEmulator('127.0.0.1', 8080);
-    }
+  const refreshInterval = 15000;
+
+  function create(supabase, config) {
+    const client = supabase.createClient(config.url, config.publishableKey, {
+      auth: { flowType: 'pkce' }
+    });
+    let refreshCurrent;
+    let writeGeneration = 0;
 
     function subscribe(user, handlers) {
-      const snapshots = {};
-      const types = ['competitions', 'teams', 'players', 'matches'];
-      const stops = types.map(type => firestore.collection(SeaData.collections[type])
-        .where('archived', '==', false)
-        .onSnapshot({ includeMetadataChanges: true }, snapshot => {
-          snapshots[type] = snapshot;
-        }, handlers.error));
-      stops.push(firestore.onSnapshotsInSync(() => {
-        if (!types.every(type => snapshots[type])) return;
-        const docs = Object.fromEntries(types.map(type => [type, snapshots[type].docs]));
-        const versions = new Map(docs.competitions.map(doc => [doc.data().id, doc.data().revision]));
-        const orders = new Map(docs.competitions.map(doc => [doc.data().id, doc.data().order]));
-        const ready = types.every(type => !snapshots[type].metadata.fromCache);
-        handlers.data(SeaData.join(docs), versions, orders, ready);
-      }));
-      stops.push(firestore.collection(SeaData.collections.admins).doc(user.uid)
-        .onSnapshot({ includeMetadataChanges: true }, snapshot => {
-          handlers.role(!snapshot.metadata.fromCache && snapshot.data()?.active === true);
-        }, handlers.error));
-      return () => stops.forEach(stop => stop());
+      let running = false;
+      let pending = false;
+      let stopped = false;
+
+      async function refresh() {
+        if (stopped) return;
+        if (running) {
+          pending = true;
+          return;
+        }
+        running = true;
+        const generation = writeGeneration;
+        try {
+          const { data, error } = await client.rpc('sea_mcm_snapshot');
+          if (stopped) return;
+          if (error) throw error;
+          if (generation !== writeGeneration) {
+            pending = true;
+            return;
+          }
+          const group = Object.fromEntries(
+            ['competitions', 'teams', 'players', 'matches'].map(type =>
+              [type, data[type].map(({ id, record }) => ({ id, data: () => record }))]
+            )
+          );
+          const versions = new Map(data.competitions.map(({ record }) => [record.id, record.revision]));
+          const orders = new Map(data.competitions.map(({ record }) => [record.id, record.order]));
+          handlers.role(data.organizer === true);
+          handlers.data(SeaData.join(group), versions, orders, true);
+        } catch (error) {
+          if (!stopped) handlers.error(error);
+        } finally {
+          running = false;
+          if (pending) {
+            pending = false;
+            void refresh();
+          }
+        }
+      }
+
+      const initial = setTimeout(refresh, 0);
+      const timer = setInterval(refresh, refreshInterval);
+      const channel = client.channel('sea-mcm-' + user.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sea_mcm_competitions' }, refresh)
+        .on('postgres_changes', {
+          event: 'UPDATE', schema: 'public', table: 'sea_mcm_organizers', filter: 'user_id=eq.' + user.id
+        }, refresh)
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED') void refresh();
+        });
+      refreshCurrent = refresh;
+
+      return () => {
+        stopped = true;
+        if (refreshCurrent === refresh) refreshCurrent = undefined;
+        clearTimeout(initial);
+        clearInterval(timer);
+        void client.removeChannel(channel);
+      };
     }
 
     async function write(before, after, expected, order) {
@@ -39,21 +78,27 @@
       if (change.changed.size > 450) {
         throw new Error('Mais de 450 registros mudariam de uma vez. Divida a operação em etapas.');
       }
-      const rootRef = firestore.doc(change.rootPath);
-      return firestore.runTransaction(async transaction => {
-        const current = await transaction.get(rootRef);
-        if ((current.exists ? current.data().revision : null) !== expected) {
-          const err = new Error('Outro dispositivo alterou este campeonato. Reabra o formulário e revise os dados.');
-          err.code = 'sea/conflict';
-          throw err;
-        }
-        const revision = (expected ?? 0) + 1;
-        transaction.set(rootRef, { ...change.root, revision });
-        for (const [path, record] of change.changed) transaction.set(firestore.doc(path), record);
-        return revision;
+      const types = Object.fromEntries(Object.entries(SeaData.collections).map(([type, name]) => [name, type]));
+      const changes = Array.from(change.changed, ([path, record]) => {
+        const [collection, id] = path.split('/');
+        return { type: types[collection], id, record };
       });
+      const { data, error } = await client.rpc('sea_mcm_write', {
+        competition_key: change.rootPath.split('/')[1],
+        expected_revision: expected,
+        competition: change.root,
+        changes
+      });
+      if (error) {
+        if (error.code === 'PT409' || error.code === '42501') void refreshCurrent?.();
+        throw error;
+      }
+      writeGeneration++;
+      void refreshCurrent?.();
+      return data;
     }
-    return { auth, subscribe, write };
+
+    return { auth: client.auth, subscribe, write };
   }
 
   root.SeaCloud = { create };

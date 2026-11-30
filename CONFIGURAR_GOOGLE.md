@@ -1,11 +1,23 @@
 # Login com Google
 
-O arquivo `config.js` já contém a configuração Web do projeto Firebase `sea-mcm`. Preserve esses identificadores e as configurações de autenticação já cadastradas. Chaves privadas, JSON de contas de serviço e senhas ficam fora do repositório.
+No [Google Cloud Console](https://console.cloud.google.com/auth/clients), crie ou use um cliente OAuth do tipo **Aplicativo da Web** para o SEA-MCM. Em **URIs de redirecionamento autorizados**, inclua:
 
-1. Abra [Provedores de login](https://console.firebase.google.com/project/sea-mcm/authentication/providers) e confirme que **Google** está ativo.
-2. Em [Configurações da autenticação](https://console.firebase.google.com/project/sea-mcm/authentication/settings), adicione o domínio exato da Netlify em **Authorized domains**, sem protocolo ou porta. Para testes no computador, autorize também o host usado pelo servidor local, como `localhost` ou `127.0.0.1`.
-3. No endereço publicado, selecione **Continuar com o Google**. O portal usa a sessão do Firebase e exibe o papel de organizador quando o UID tem `active: true` na coleção `seaMcmV2Admins`.
+```text
+https://uzdrlmlmlwzoltaxcgce.supabase.co/auth/v1/callback
+```
 
-Para abrir o site localmente, execute `INICIAR_SERVIDOR_LOCAL.bat` ou use outro servidor HTTP local. O login Google requer HTTP em loopback ou HTTPS no endereço publicado.
+Cole o ID e o segredo do cliente somente no [provedor Google do Supabase](https://supabase.com/dashboard/project/uzdrlmlmlwzoltaxcgce/auth/providers) e habilite o provedor. Se o aplicativo OAuth estiver em teste, cadastre as contas de teste no Google Cloud.
 
-Se o Firebase retornar `auth/unauthorized-domain`, confira os domínios autorizados. Se retornar `auth/operation-not-allowed`, confira o provedor Google. Se retornar `auth/popup-blocked`, libere a janela de login e tente novamente.
+Em [URL Configuration do Supabase](https://supabase.com/dashboard/project/uzdrlmlmlwzoltaxcgce/auth/url-configuration), coloque o endereço definitivo do portal em **Site URL** quando estiver pronto para o lançamento. Em **Redirect URLs**, autorize o endereço exato da branch de teste da Netlify, incluindo a barra final. Para teste local, autorize também o endereço HTTP local exato. O navegador usa apenas a chave publicável de `config.js`.
+
+## Acesso de organizador
+
+Depois que a conta escolhida entrar uma primeira vez com Google, localize o UID em **Authentication → Users**. A concessão é feita no Supabase pelo responsável pelo projeto. Use o UID conferido:
+
+```sql
+insert into public.sea_mcm_organizers (user_id, active)
+values ('<UID do organizador>', true)
+on conflict (user_id) do update set active = true;
+```
+
+Para revogar, altere `active` para `false`. Contas Google verificadas sem esse registro acessam os campeonatos como espectadoras.

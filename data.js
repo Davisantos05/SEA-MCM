@@ -1,13 +1,13 @@
-/* Serialização do Firestore e migração dos backups da versão local. */
+/* Serialização dos registros e migração dos backups da versão local. */
 (function (root) {
   'use strict';
 
   const collections = {
-    competitions: 'seaMcmV2Competitions',
-    teams: 'seaMcmV2Teams',
-    players: 'seaMcmV2Players',
-    matches: 'seaMcmV2Matches',
-    admins: 'seaMcmV2Admins'
+    competitions: 'sea_mcm_competitions',
+    teams: 'sea_mcm_teams',
+    players: 'sea_mcm_players',
+    matches: 'sea_mcm_matches',
+    admins: 'sea_mcm_organizers'
   };
   const list = value => Array.isArray(value) ? value : [];
   const key = (...parts) => encodeURIComponent(JSON.stringify(parts));

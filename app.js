@@ -1,5 +1,5 @@
 'use strict';
-/* Portal SEA-MCM. O Firestore verifica as permissões de escrita. */
+/* Portal SEA-MCM. O Supabase verifica as permissões de escrita. */
 const SPORTS = [
   {id:'futsal',name:'Futsal',icon:'⚽',season:'verao',group:'Esportes'},
   {id:'volei',name:'Vôlei',icon:'🏐',season:'verao',group:'Esportes'},
@@ -60,7 +60,7 @@ async function save(){
    }
    return true;
  }catch(err){
-   notify(err.code==='permission-denied'?'O Firebase recusou a gravação. Verifique o acesso de organizador.':err.message,true);
+   notify(err.code==='42501'?'O Supabase recusou a gravação. Verifique o acesso de organizador.':err.message,true);
    render();
    return false;
  }finally{saving=false}
@@ -134,24 +134,28 @@ async function loginByEmail(){
 }
 function startCloud(){
  if(cloudInit)return cloudInit;
- const cfg=window.SEA_FIREBASE_CONFIG;
- if(!cfg?.apiKey||!cfg?.authDomain||!cfg?.projectId||!cfg?.appId)return Promise.reject(new Error('A configuração do app Web está incompleta.'));
+ const cfg=window.SEA_SUPABASE_CONFIG;
+ if(!cfg?.url||!cfg?.publishableKey)return Promise.reject(new Error('A configuração do Supabase está incompleta.'));
  if(location.protocol==='file:')return Promise.reject(new Error('Abra o site por HTTP ou HTTPS para usar o Google.'));
  cloudInit=(async()=>{
-   await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-   await Promise.all([
-     loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'),
-     loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js')
-   ]);
-   const emulator=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('emulator')==='1';
-   cloud=SeaCloud.create(firebase,cfg,emulator);
-   cloud.auth.onAuthStateChanged(user=>{
-     stopSync?.();stopSync=null;
-     if(!user?.email||!user.emailVerified){
+   try{
+     await loadScript('vendor/supabase.js');
+   }catch{
+     await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js');
+   }
+   cloud=SeaCloud.create(window.supabase,cfg);
+   let signedInUserId;
+   cloud.auth.onAuthStateChange((_event,session)=>{
+     const user=session?.user;
+     if(!user?.email||!user.email_confirmed_at||user.app_metadata?.provider!=='google'){
+       signedInUserId=undefined;
        if(state.user?.provider==='google')showLogin();
        return;
      }
-     beginSession(user.email,user.displayName||user.email.split('@')[0],'google');
+     if(signedInUserId===user.id&&stopSync)return;
+     signedInUserId=user.id;
+     stopSync?.();
+     beginSession(user.email,user.user_metadata?.full_name||user.email.split('@')[0],'google');
      stopSync=cloud.subscribe(user,{
        role(active){
          if(active&&!isAdmin())state.mode='admin';
@@ -161,12 +165,12 @@ function startCloud(){
        },
        data(items,newVersions,newOrders,ready){
          db=structuredClone(items);baseline=items;versions=newVersions;orders=newOrders;
-         syncReady=ready;renderLive();
+         syncReady=ready;syncFailed=false;renderLive();
        },
        error(){
+         if(!syncFailed)notify('A conexão com o Supabase caiu. O portal vai tentar reconectar.',true);
          syncFailed=true;
          renderLive();
-         notify('O Firestore não pôde sincronizar os campeonatos. Verifique a configuração e recarregue.',true);
        }
      });
    });
@@ -182,28 +186,24 @@ async function googleLogin(){
  googleButton.disabled=true;
  try{
    const {auth}=await startCloud();
-   const user=(await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())).user;
-   if(!user?.email||!user.emailVerified){
-     await auth.signOut();
-     throw new Error('A conta Google não forneceu um e-mail verificado.');
-   }
+   const {error}=await auth.signInWithOAuth({
+     provider:'google',
+     options:{redirectTo:location.origin+location.pathname}
+   });
+   if(error)throw error;
  }catch(err){
-   const known={
-     'auth/unauthorized-domain':'Autorize o endereço atual em Authentication → Settings → Authorized domains no Firebase.',
-     'auth/operation-not-allowed':'O provedor Google precisa estar ativo em Authentication → Sign-in method.',
-     'auth/popup-blocked':'Permita pop-ups para este endereço e tente novamente.',
-     'auth/cancelled-popup-request':'Feche a janela de login anterior e tente novamente.',
-     'auth/popup-closed-by-user':'A janela de login foi fechada antes de concluir.',
-     'auth/network-request-failed':'Falha de conexão com o Firebase. Verifique a internet e tente novamente.',
-     'auth/invalid-api-key':'A apiKey em config.js não corresponde ao app Firebase.'
-   };
-   message('Não foi possível entrar com Google',known[err.code]||err.message);
- }finally{
+   message('Não foi possível entrar com Google',err.message);
    googleLoginPending=false;
    googleButton.disabled=false;
  }
 }
-function loadScript(url){return new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=url;tag.onload=resolve;tag.onerror=()=>reject(Error('Não foi possível carregar o Firebase.'));document.head.append(tag)})}
+function loadScript(url){return new Promise((resolve,reject)=>{
+ const tag=document.createElement('script');
+ tag.src=url;
+ tag.onload=resolve;
+ tag.onerror=()=>{tag.remove();reject(Error('Não foi possível carregar o Supabase.'))};
+ document.head.append(tag);
+})}
 function navigate(page){
  if(page==='administracao'&&!canEdit()){notify('Área restrita ao organizador.',true);return}
  state.page=page;state.comp=null;state.tab='equipes';render();window.scrollTo(0,0);
@@ -370,7 +370,7 @@ function adminScreen(){
  title('Modalidades')+`<div class="tiles">${SPORTS.map(sportTile).join('')}</div>`+
  `<div class="row-heading">${title('Campeonatos cadastrados')}${btn('new-comp','+ Criar campeonato')}</div>`+
  (db.length?`<div class="list-stack">${db.map(competitionCard).join('')}</div>`:empty('Nenhum campeonato','Crie uma competição para começar.'))+
- `<div class="panel info"><h3>Backup de dados</h3><p>Exporte um backup dos campeonatos sincronizados ou importe os que ainda estiverem ausentes do Firestore.</p>${btn('export-data','Exportar backup JSON','secondary')} <label class="import-label">Importar backup JSON <input type="file" accept="application/json,.json" id="import-data"></label>${localData.length?' <button class="btn secondary" data-action="migrate-local">Migrar dados deste navegador</button> <button class="btn secondary" data-action="export-local">Exportar dados locais</button>':''}</div>`;
+ `<div class="panel info"><h3>Backup de dados</h3><p>Exporte um backup dos campeonatos sincronizados ou importe os que ainda estiverem ausentes do Supabase.</p>${btn('export-data','Exportar backup JSON','secondary')} <label class="import-label">Importar backup JSON <input type="file" accept="application/json,.json" id="import-data"></label>${localData.length?' <button class="btn secondary" data-action="migrate-local">Migrar dados deste navegador</button> <button class="btn secondary" data-action="export-local">Exportar dados locais</button>':''}</div>`;
 }
 function render(){
  if(!state.user)return;
@@ -384,7 +384,7 @@ function render(){
  $('#context-label').textContent=canEdit()?'PAINEL ADMINISTRATIVO · TEMPORADA 2026':'PORTAL PÚBLICO · TEMPORADA 2026';
  $('#switch-mode').classList.toggle('is-hidden',!isAdmin());
  $('#switch-mode').textContent=canEdit()?'Visão pública':'Visão administrativa';
- $('#sync-status').textContent=state.user.provider==='local'?'Dados locais · leitura':syncFailed?'Sincronização indisponível':syncReady?'Sincronizado':'Aguardando Firestore';
+ $('#sync-status').textContent=state.user.provider==='local'?'Dados locais · leitura':syncFailed?'Sincronização indisponível':syncReady?'Sincronizado':'Aguardando Supabase';
  $('#local-backup').classList.toggle('is-hidden',!localData.length || state.user.provider!=='local');
 }
 function renderLive(){
@@ -395,7 +395,7 @@ function renderLive(){
 }
 function ensureAdmin(){
  if(saving){notify('Aguarde a gravação em andamento.',true);return false}
- if(!canEdit()){notify('Ação exclusiva do organizador com o Firestore conectado.',true);return false}
+ if(!canEdit()){notify('Ação exclusiva do organizador com o Supabase conectado.',true);return false}
  return true;
 }
 function showDialog(selector){const el=$(selector);if(el&&!el.open)el.showModal()}
@@ -539,7 +539,7 @@ async function importRecords(items){
    for(const c of items){
      if(versions.has(c.id)){skipped++;continue}
      try{await cloud.write(null,c,null,Date.now()+imported);imported++}
-     catch(err){if(err.code!=='sea/conflict')throw err;skipped++}
+     catch(err){if(err.code!=='PT409')throw err;skipped++}
    }
    notify(imported+' campeonato(s) importado(s) · '+skipped+' já existente(s) ou arquivado(s).');
  }catch(err){

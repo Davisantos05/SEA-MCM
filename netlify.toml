@@ -2,6 +2,9 @@
 command = "node scripts/build.js"
 publish = "dist"
 
+[build.environment]
+NODE_VERSION = "22"
+
 [[headers]]
 for = "/*"
   [headers.values]

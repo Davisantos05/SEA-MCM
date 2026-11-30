@@ -5,10 +5,10 @@ Portal dos Jogos Escolares da ETEC Maria Cristina Medeiros. A versão 2 mantém 
 ## Uso do portal
 
 - Entre com Google para acompanhar as partidas, os resultados, a artilharia e o histórico sincronizados.
-- Organizadores podem cadastrar equipes e seu elenco no campeonato. O cadastro aceita nome, número e uma foto opcional. A foto é convertida em miniatura JPEG e gravada no Firestore.
+- Organizadores podem cadastrar equipes e seu elenco no campeonato. O cadastro aceita nome, número e uma foto opcional. A foto é convertida em miniatura JPEG e gravada no Supabase.
 - Em **Partidas → Detalhes**, atribua gols a jogadores. Em uma partida ao vivo, o gol aumenta o placar se todos os gols da equipe já tiverem sido atribuídos. Em uma partida finalizada, atribua apenas os gols que já constam do placar.
 - Em futsal e EA FC, um empate no placar final abre a disputa de pênaltis em **Detalhes**. A equipe A começa, as equipes se alternam, e o sistema calcula o vencedor em até cinco cobranças por lado ou em pares alternados até o desempate. O resultado da disputa resolve a classificação no mata-mata e fica fora da artilharia.
-- **Histórico** reúne as partidas finalizadas. Arquivar um campeonato, uma equipe ou uma partida retira o registro das telas ativas e preserva o documento no Firestore.
+- **Histórico** reúne as partidas finalizadas. Arquivar um campeonato, uma equipe ou uma partida retira o registro das telas ativas e preserva o registro no Supabase.
 
 ## Migrar dados locais
 
@@ -18,22 +18,18 @@ A migração reconhece as chaves de armazenamento de v1 a v4 e os backups com a 
 
 ## Desenvolvimento e testes
 
+Use Node.js 22 ou mais recente.
+
 ```sh
 npm ci
 npm test
 npm run build
-npx playwright install chromium
-npx -y firebase-tools@latest emulators:exec --project demo-sea-mcm --only auth,firestore "npm run test:rules && npm run test:browser"
 ```
 
-Use Node.js e Java 21 para os emuladores. Para abrir a compilação manualmente, sirva a pasta `dist` por HTTP. Em um endereço de loopback, acrescente `?emulator=1` para usar os emuladores locais. A compilação da Netlify publica somente os arquivos estáticos declarados em `scripts/build.js`.
+Sirva a pasta `dist` por HTTP. As regras, o esquema e as funções transacionais do Supabase estão em `supabase/migrations/`. O portal usa Supabase Realtime e verifica mudanças periodicamente para recuperar eventos perdidos, inclusive o arquivamento de campeonatos.
 
-## Firebase e Netlify
+## Netlify
 
-1. Em [Firestore](https://console.firebase.google.com/project/sea-mcm/firestore), confirme se o projeto tem o banco `(default)`. Se não tiver nenhum banco, crie o primeiro em **Standard**, **São Paulo (southamerica-east1)**, **modo de produção**.
-2. Antes de ativar a v2, revise `firestore.rules` e `firestore.indexes.json`. Se o banco já for usado por outra aplicação, incorpore os blocos novos às regras e índices vigentes, preservando os acessos e índices dos caminhos existentes. Após a revisão, publique as regras e os índices no projeto `sea-mcm`.
-3. Em **Authentication → Users**, copie o UID do organizador que entrou com Google. No Firestore Console, crie o documento `seaMcmV2Admins/{uid}` com o campo booleano `active: true`. O administrador IAM do projeto pode revogar o papel mudando o campo para `false`.
-4. Na Netlify, conecte `Davisantos05/SEA-MCM` e habilite um deploy da branch `sea-mcm-v2` para revisão. O arquivo `netlify.toml` define o comando e o diretório de publicação. Preserve o apontamento de produção até aprovar a revisão. [Deploys de branch](https://docs.netlify.com/deploy/deploy-types/branch-deploys/)
-5. Autorize o domínio exato da Netlify no Firebase e valide o login com uma conta organizadora e uma conta espectadora. Veja [Login com Google](CONFIGURAR_GOOGLE.md).
+Conecte `Davisantos05/SEA-MCM` e habilite um deploy da branch `sea-mcm-v2` para revisão. O arquivo `netlify.toml` define o comando e o diretório de publicação. Use a URL do deploy da branch para testar o login com uma conta organizadora e outra espectadora. Veja [Login com Google](CONFIGURAR_GOOGLE.md).
 
-As miniaturas no Firestore usam a quota gratuita do primeiro banco Standard. Outra opção gratuita para um elenco pequeno e conhecido é versionar fotos estáticas com a publicação, desde que sejam apropriadas para acesso público. O Cloud Storage só está disponível no plano Blaze. [Quota do Firestore](https://firebase.google.com/docs/firestore/pricing) · [Requisitos do Cloud Storage](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024)
+Os dados sincronizados começam no banco Supabase. Se houver campeonatos no ambiente anterior, exporte o backup JSON pela tela de administração da versão anterior e importe-o na versão nova após habilitar um organizador. As fotos continuam no backup como miniaturas JPEG de até 24 mil caracteres. Os espectadores autenticados podem vê-las nas equipes.
