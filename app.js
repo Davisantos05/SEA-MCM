@@ -120,17 +120,23 @@ function showLogin(){
 async function logout(){
  if(!confirm('Deseja sair do SEA-MCM?'))return;
  try{
-   if(state.user?.provider==='google')await cloud.auth.signOut();
+   if(state.user?.provider==='google'||state.user?.provider==='email')await cloud.auth.signOut();
    try{sessionStorage.removeItem(SESSION)}catch{}
    showLogin();
  }catch{notify('Não foi possível encerrar a sessão. Tente novamente.',true)}
 }
 async function loginByEmail(){
  const email=state.authEmail;const pwd=$('#auth-password').value;
- const account=users().find(u=>u.email===email);
- if(!account){authError('Esta conta não foi encontrada neste navegador.');return}
- if(await passwordHash(email,pwd)!==account.hash){authError('Senha local incorreta.');return}
- beginSession(email,account.name);
+ const button=$('#auth-password-form button[type="submit"], #auth-password-form button');
+ if(button)button.disabled=true;
+ resetAuthError();
+ try{
+   const {auth}=await startCloud();
+   const {error}=await auth.signInWithPassword({email,password:pwd});
+   if(error)throw error;
+ }catch(err){
+   authError('Não foi possível entrar. Confira o e-mail e a senha ou use o Google.');
+ }finally{if(button)button.disabled=false}
 }
 function startCloud(){
  if(cloudInit)return cloudInit;
@@ -147,15 +153,15 @@ function startCloud(){
    let signedInUserId;
    cloud.auth.onAuthStateChange((_event,session)=>{
      const user=session?.user;
-     if(!user?.email||!user.email_confirmed_at||user.app_metadata?.provider!=='google'){
+     if(!user?.email||!user.email_confirmed_at||!['google','email'].includes(user.app_metadata?.provider)){
        signedInUserId=undefined;
-       if(state.user?.provider==='google')showLogin();
+       if(['google','email'].includes(state.user?.provider))showLogin();
        return;
      }
      if(signedInUserId===user.id&&stopSync)return;
      signedInUserId=user.id;
      stopSync?.();
-     beginSession(user.email,user.user_metadata?.full_name||user.email.split('@')[0],'google');
+     beginSession(user.email,user.user_metadata?.full_name||user.email.split('@')[0],user.app_metadata.provider);
      stopSync=cloud.subscribe(user,{
        role(active){
          if(active&&!isAdmin())state.mode='admin';
@@ -708,7 +714,7 @@ function bindUI(){
  document.addEventListener('click',handleAction);
  $('#guest-login').addEventListener('click',()=>beginSession('visitante@local','Visitante'));
  $('#google-login').addEventListener('click',googleLogin);
- $('#auth-email-form').addEventListener('submit',e=>{e.preventDefault();const email=$('#auth-email').value.trim().toLowerCase();state.authEmail=email;$('#auth-identity').textContent=email;if(users().some(u=>u.email===email)){authStep('password');$('#auth-password').focus()}else{authStep('signup');$('#auth-new-name').focus()}});
+ $('#auth-email-form').addEventListener('submit',e=>{e.preventDefault();const email=$('#auth-email').value.trim().toLowerCase();state.authEmail=email;$('#auth-identity').textContent=email;authStep('password');$('#auth-password').focus()});
  $('#auth-password-form').addEventListener('submit',async e=>{e.preventDefault();await loginByEmail()});
  $('#auth-signup-form').addEventListener('submit',async e=>{e.preventDefault();const email=state.authEmail,name=$('#auth-new-name').value.trim(),pwd=$('#auth-new-password').value;const list=users();if(list.some(u=>u.email===email)){authError('Conta existente. Volte e entre.');return}list.push({email,name,hash:await passwordHash(email,pwd)});if(!saveUsers(list)){authError('Não foi possível salvar o cadastro local.');return}beginSession(email,name)});
  $('#comp-form').addEventListener('submit',submitCompetition);
