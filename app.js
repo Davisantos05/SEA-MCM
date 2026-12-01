@@ -118,6 +118,7 @@ function showLogin(){
  for(const selector of ['#auth-email-form','#auth-password-form','#auth-signup-form'])$(selector).reset();
 }
 async function logout(){
+ if(state.user?.provider==='visitor'){showLogin();return}
  if(!confirm('Deseja sair do SEA-MCM?'))return;
  try{
    if(state.user?.provider==='google'||state.user?.provider==='email')await cloud.auth.signOut();
@@ -137,6 +138,19 @@ async function loginByEmail(){
  }catch(err){
    authError('Não foi possível entrar. Confira o e-mail e a senha ou use o Google.');
  }finally{if(button)button.disabled=false}
+}
+async function enterVisitor(){
+ stopSync?.();stopSync=null;
+ beginSession('','Visitante','visitor');
+ try{
+   const service=await startCloud();
+   if(state.user?.provider!=='visitor')return;
+   stopSync=service.subscribe(null,{
+     role(){},
+     data(items,newVersions,newOrders,ready){db=structuredClone(items);baseline=[];versions=newVersions;orders=newOrders;syncReady=ready;syncFailed=false;renderLive()},
+     error(){syncFailed=true;renderLive()}
+   });
+ }catch{if(state.user?.provider==='visitor'){syncFailed=true;renderLive()}}
 }
 function startCloud(){
  if(cloudInit)return cloudInit;
@@ -392,6 +406,9 @@ function render(){
  $('#switch-mode').textContent=canEdit()?'Visão pública':'Visão administrativa';
  $('#sync-status').textContent=state.user.provider==='local'?'Dados locais · leitura':syncFailed?'Sincronização indisponível':syncReady?'Sincronizado':'Aguardando Supabase';
  $('#local-backup').classList.toggle('is-hidden',!localData.length || state.user.provider!=='local');
+ const exit=$('.header-exit');
+ exit.textContent=state.user.provider==='visitor'?'Área administrativa':'↪';
+ exit.title=state.user.provider==='visitor'?'Entrar como organizador ou com Google':'Sair';
 }
 function renderLive(){
  const field=$('#global-search');
@@ -712,7 +729,7 @@ async function submitMatch(e){
 }
 function bindUI(){
  document.addEventListener('click',handleAction);
- $('#guest-login').addEventListener('click',()=>beginSession('visitante@local','Visitante'));
+ $('#guest-login').addEventListener('click',()=>void enterVisitor());
  $('#google-login').addEventListener('click',googleLogin);
  $('#auth-email-form').addEventListener('submit',e=>{e.preventDefault();const email=$('#auth-email').value.trim().toLowerCase();state.authEmail=email;$('#auth-identity').textContent=email;authStep('password');$('#auth-password').focus()});
  $('#auth-password-form').addEventListener('submit',async e=>{e.preventDefault();await loginByEmail()});
@@ -728,7 +745,7 @@ function bindUI(){
  $('#content').addEventListener('input',e=>{if(e.target.id==='global-search'){const start=e.target.selectionStart;state.query=e.target.value;const panel=searchScreen();$('#content').innerHTML=panel;const field=$('#global-search');field.focus();field.setSelectionRange(start,start)}});
 }
 function start(){
- try{bindUI();restoreSession()||$('#auth').classList.remove('is-hidden');startCloud().catch(()=>{});window.SEA_BOOT_OK=true}
+ try{bindUI();void enterVisitor();window.SEA_BOOT_OK=true}
  catch(err){console.error('Erro de inicialização SEA-MCM:',err);$('#auth').classList.remove('is-hidden');const box=$('#auth-error');box.textContent='Ocorreu um erro ao iniciar. Tente atualizar a página.';box.classList.remove('is-hidden')}
  finally{window.setTimeout(()=>{const splash=$('#splash');splash?.classList.add('is-hidden');if(splash)splash.style.display='none'},1700)}
 }
