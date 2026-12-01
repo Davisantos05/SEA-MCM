@@ -25,7 +25,7 @@
         running = true;
         const generation = writeGeneration;
         try {
-          const { data, error } = await client.rpc('sea_mcm_snapshot');
+          const { data, error } = await client.rpc(user ? 'sea_mcm_snapshot' : 'sea_mcm_public_snapshot');
           if (stopped) return;
           if (error) throw error;
           if (generation !== writeGeneration) {
@@ -54,14 +54,16 @@
 
       const initial = setTimeout(refresh, 0);
       const timer = setInterval(refresh, refreshInterval);
-      const channel = client.channel('sea-mcm-' + user.id)
+      const channel = user ? client.channel('sea-mcm-' + user.id)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sea_mcm_competitions' }, refresh)
         .on('postgres_changes', {
           event: 'UPDATE', schema: 'public', table: 'sea_mcm_organizers', filter: 'user_id=eq.' + user.id
         }, refresh)
         .subscribe(status => {
           if (status === 'SUBSCRIBED') void refresh();
-        });
+        }) : null;
+      const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+      document.addEventListener('visibilitychange', onVisible);
       refreshCurrent = refresh;
 
       return () => {
@@ -69,7 +71,8 @@
         if (refreshCurrent === refresh) refreshCurrent = undefined;
         clearTimeout(initial);
         clearInterval(timer);
-        void client.removeChannel(channel);
+        document.removeEventListener('visibilitychange', onVisible);
+        if (channel) void client.removeChannel(channel);
       };
     }
 
