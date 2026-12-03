@@ -22,7 +22,8 @@
         name: String(c.name || c.nome || 'Campeonato'),
         sport: sport.id,
         season: sport.season,
-        format: c.format === 'mata-mata' ? 'mata-mata' : 'liga',
+        format: ['mata-mata','grupos'].includes(c.format) ? c.format : 'liga',
+        shift: c.shift || '',
         date: c.date || c.data || '',
         status: c.status || 'Planejado',
         championId: c.championId || null,
@@ -31,6 +32,7 @@
           id: String(t.id || 'legacy-t-' + i),
           name: String(t.name || t.nome || 'Equipe'),
           className: String(t.className || ''),
+          pool: t.pool || '',
           captain: String(t.captain || ''),
           notes: String(t.notes || ''),
           players: list(t.players).filter(Boolean).map((p, j) => ({
@@ -46,6 +48,7 @@
           const status = m.status || (scoreA !== null && scoreB !== null ? 'finished' : 'scheduled');
           return {
             id: String(m.id || 'legacy-m-' + i),
+            stage: m.stage || '',
             round: Number(m.round) || 1,
             teamA: String(m.teamA || m.a || ''),
             teamB: String(m.teamB || m.b || ''),

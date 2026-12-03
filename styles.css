@@ -136,3 +136,7 @@ dialog{border:0;border-radius:18px;width:min(95vw,600px);max-height:90vh;overflo
   .match-side { flex-wrap: wrap; gap: 8px; }
   #match-detail { padding: 18px; }
 }
+
+.shift-filter{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font-weight:600}.shift-filter select{width:auto;min-width:10rem}.scorer-photo{width:36px;height:36px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:.6rem}
+
+[data-portrait][hidden], [data-gallery][hidden], .scorer-photo[hidden], #team-group[hidden]{display:none}

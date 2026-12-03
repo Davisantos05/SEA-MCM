@@ -101,7 +101,7 @@
       <div class="dialog-head"><h2 id="comp-form-title">Novo campeonato</h2><button type="button" class="close" data-close="comp-dialog">×</button></div>
       <input type="hidden" name="id">
       <label>Nome do campeonato *<input name="name" maxlength="90" required placeholder="Interclasses 2026"></label>
-      <div class="form-grid"><label>Modalidade *<select name="sport" id="comp-sport" required></select></label><label>Formato *<select name="format"><option value="liga">Pontos corridos</option><option value="mata-mata">Eliminatória</option></select></label></div>
+      <div class="form-grid"><label>Modalidade *<select name="sport" id="comp-sport" required></select></label><label>Turno<select name="shift"><option value="">A definir</option><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label><label>Formato *<select name="format"><option value="liga">Pontos corridos</option><option value="grupos">Grupos A e B + eliminatórias</option><option value="mata-mata">Eliminatória</option></select></label></div>
       <div class="form-grid"><label>Data de início *<input name="date" type="date" required></label><label>Situação<select name="status"><option>Planejado</option><option>Em andamento</option><option>Concluído</option></select></label></div>
       <div class="dialog-actions"><button type="button" class="btn secondary" data-close="comp-dialog">Cancelar</button><button type="submit" class="btn primary">Salvar campeonato</button></div>
     </form>
@@ -112,7 +112,7 @@
       <div class="dialog-head"><h2 id="team-form-title">Nova equipe</h2><button type="button" class="close" data-close="team-dialog">×</button></div>
       <input name="id" type="hidden">
       <label>Nome da equipe *<input name="name" required maxlength="70" placeholder="Ex.: Time Azul"></label>
-      <label>Turma<input name="className" maxlength="50" placeholder="Ex.: 2º A"></label>
+      <label id="team-group">Grupo<select name="pool"><option>A</option><option>B</option></select></label><label>Turma<input name="className" maxlength="50" placeholder="Ex.: 2º A"></label>
       <label>Capitão<input name="captain" maxlength="70" placeholder="Nome do capitão"></label>
       <div class="player-heading"><label>Jogadores</label><button type="button" class="btn secondary small" id="add-player">+ Adicionar jogador</button></div>
       <div id="player-inputs" class="player-inputs"></div>

@@ -101,7 +101,12 @@
       return data;
     }
 
-    return { auth: client.auth, subscribe, write };
+    async function statisticsPhotos(keys) {
+      const {data, error} = await client.rpc('sea_mcm_statistics_photos',{player_keys:keys});
+      if (error) throw error;
+      return data;
+    }
+    return { auth: client.auth, subscribe, write, statisticsPhotos };
   }
 
   root.SeaCloud = { create };
