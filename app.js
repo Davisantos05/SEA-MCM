@@ -296,15 +296,19 @@ function sportScreen(){
 }
 function teamRow(c,t){
  const players=t.players;
- return `<article class="team-entry"><div><h3>👥 ${esc(t.name)}</h3><p>Turma: ${esc(t.className||'Não informada')} · Capitão: ${esc(t.captain||'Não informado')} · ${players.length} jogador(es)</p>${players.length?`<div class="chip-row" style="margin-top:9px">${players.map(p=>{
-   const photo=canEdit()&&SeaData.photoSource(p.photo);
-   return '<span class="chip player-chip">'+(photo?'<img src="'+photo+'" alt="" loading="lazy" width="28" height="28">':'')+
-     '<strong>'+esc(p.name)+'</strong>'+
-     (Number.isInteger(p.number)?'<small class="player-jersey">#'+p.number+'</small>':'')+'</span>';
+ return `<article class="team-entry"><div class="team-entry-main"><h3>👥 ${esc(t.name)}</h3><p>Turma: ${esc(t.className||'Não informada')} · Capitão: ${esc(t.captain||'Não informado')} · ${players.length} jogador(es)</p>${players.length?`<div class="roster-portraits">${players.map(p=>{
+   const photo=SeaData.photoSource(p.photo);
+   const key=SeaData.key(c.id,t.id,p.id);
+   const initials=p.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+   return '<button type="button" class="roster-portrait" data-action="view-photo" data-title="'+esc(p.name)+'" aria-label="Ver foto de '+esc(p.name)+'">'+
+     '<span class="roster-avatar-fallback" '+(photo?'hidden':'')+'>'+esc(initials||'•')+'</span><img class="roster-avatar" data-roster-photo-key="'+esc(key)+'" alt="Foto de '+esc(p.name)+'" loading="lazy" '+(photo?'src="'+photo+'"':'hidden')+'>'+
+     '<span class="roster-portrait-name">'+esc(p.name)+'</span>'+
+     (Number.isInteger(p.number)?'<small>#'+p.number+'</small>':'')+'</button>';
  }).join('')}</div>`:''}${t.notes?`<p style="margin-top:8px">${esc(t.notes)}</p>`:''}</div>${canEdit()?`<div class="competition-actions"><button class="btn secondary small" data-action="edit-team" data-id="${esc(t.id)}">Editar</button><button class="btn danger small" data-action="delete-team" data-id="${esc(t.id)}">Arquivar</button></div>`:''}</article>`;
 }
 function matchItem(c,m){
- const names=[getTeamName(c,m.teamA),getTeamName(c,m.teamB)];
+ const teams=[c.teams.find(t=>t.id===m.teamA),c.teams.find(t=>t.id===m.teamB)];
+ const names=teams.map(t=>t?.name||'Equipe removida');
  const score=m.status==='scheduled'?'×':(m.scoreA??'–')+' : '+(m.scoreB??'–');
  const data=' data-comp="'+esc(c.id)+'" data-id="'+esc(m.id)+'"';
  const penalty=m.kicks?.length?SeaLogic.shootout(m):null;
@@ -313,9 +317,15 @@ function matchItem(c,m){
  const detail=btn('match-detail','Detalhes','secondary small',data);
  const edit=canEdit()?btn('edit-match','Corrigir','secondary small',data)+
    btn('delete-match','Arquivar','danger small',data):'';
+ const teamFace=(team,side)=>{
+   const key=team?SeaData.key(c.id,team.id):'';
+   const photo=SeaData.teamPhotoSource(team?.muralPhoto);
+   return '<span class="match-team '+side+'"><button type="button" class="match-team-photo" data-action="view-photo" data-title="'+esc(team?.name||'Equipe')+'" aria-label="Ver foto de '+esc(team?.name||'equipe')+'">'+
+     '<span class="match-team-fallback" '+(photo?'hidden':'')+'>'+esc((team?.name||'?').trim().slice(0,1).toUpperCase())+'</span><img data-team-photo-key="'+esc(key)+'" alt="Foto da equipe '+esc(team?.name||'')+'" loading="lazy" '+(photo?'src="'+photo+'"':'hidden')+'></button><span>'+esc(team?.name||'Equipe removida')+'</span></span>';
+ };
  return '<article class="match-card"><div class="match-main"><div class="match-league">'+esc(c.name)+' · '+(m.stage==='semi'?'Semifinal':m.stage==='final'?'Final':'Rodada '+(Number(m.round)||1))+(c.sport==='queimada'?(m.stage==='final'?' · 25 min':' · 15 min'):'')+
-   '</div><div class="match-display"><div class="team-left">'+esc(names[0])+'</div><div class="score">'+esc(score)+
-   '</div><div class="team-right">'+esc(names[1])+'</div></div><div class="match-meta">'+dateBR(m.date)+
+   '</div><div class="match-display">'+teamFace(teams[0],'left')+'<div class="score">'+esc(score)+
+   '</div>'+teamFace(teams[1],'right')+'</div><div class="match-meta">'+dateBR(m.date)+
    (m.time?' · '+esc(m.time):'')+'</div>'+summary+'</div><div class="match-side"><span class="tag '+matchTag(m)+'">'+matchStatus(m)+
    '</span><div class="competition-actions">'+detail+edit+'</div></div></article>';
 }
@@ -468,6 +478,7 @@ function render(){
  const screens={historico:historyScreen,inicio:homeScreen,competicoes:competitionsScreen,verao:()=>seasonScreen('verao'),inverno:()=>seasonScreen('inverno'),partidas:matchesScreen,classificacao:classificationScreen,estatisticas:statisticsScreen,equipes:teamsScreen,operacao:operationScreen,mural:muralScreen,administracao:adminScreen,sport:sportScreen,competition:competitionScreen};
  $('#content').innerHTML=(state.page==='competition'?'':shiftFilter())+(screens[state.page]||homeScreen)();
  if(state.page==='estatisticas')void loadStatisticsPhotos();
+ if(state.page==='competition'||state.page==='partidas'||state.page==='historico')void loadPublicPhotos();
  if(state.page==='mural')void loadMuralPhotos();
  const currentNav=['verao','inverno','sport','competition'].includes(state.page)?'competicoes':state.page;
  $$('#main-nav button[data-page]').forEach(button=>{
@@ -500,6 +511,21 @@ async function loadStatisticsPhotos(){
      if(img.isConnected&&src){img.src=src;img.hidden=false}
    }
  }catch(error){console.warn('Fotos da artilharia indisponíveis',error.code)}
+}
+async function loadPublicPhotos(){
+ if(!cloud||state.user?.provider==='local')return;
+ const roster=[...document.querySelectorAll('img[data-roster-photo-key][hidden]')];
+ const teams=[...document.querySelectorAll('img[data-team-photo-key][hidden]')];
+ const playerKeys=[...new Set(roster.map(img=>img.dataset.rosterPhotoKey).filter(Boolean))];
+ const teamKeys=[...new Set(teams.map(img=>img.dataset.teamPhotoKey).filter(Boolean))];
+ try{
+   const [playerPhotos,teamPhotos]=await Promise.all([
+     playerKeys.length?cloud.rosterPhotos(playerKeys):{},
+     teamKeys.length?cloud.matchTeamPhotos(teamKeys):{}
+   ]);
+   for(const img of roster){const src=SeaData.photoSource(playerPhotos[img.dataset.rosterPhotoKey]);if(img.isConnected&&src){img.src=src;img.hidden=false;if(img.previousElementSibling)img.previousElementSibling.hidden=true}}
+   for(const img of teams){const src=SeaData.teamPhotoSource(teamPhotos[img.dataset.teamPhotoKey]);if(img.isConnected&&src){img.src=src;img.hidden=false;if(img.previousElementSibling)img.previousElementSibling.hidden=true}}
+ }catch(error){console.warn('Fotos públicas indisponíveis',error.code)}
 }
 function renderLive(){render()}
 function ensureAdmin(){
@@ -680,6 +706,11 @@ async function handleAction(e){
  case 'export-local':exportData(localData);break;
  case 'migrate-local':await importRecords(localData);break;
  case 'match-detail':if(c)openMatchDetail(c,targetId);break;
+ case 'view-photo':{
+   const img=button.querySelector('img:not([hidden])');
+   if(img?.src){$('#photo-viewer-image').src=img.src;$('#photo-viewer-image').alt=button.dataset.title||'Foto';$('#photo-viewer-title').textContent=button.dataset.title||'Foto';showDialog('#photo-viewer')}
+   break;
+ }
  case 'undo-match-event':await undoMatchEvent(button.dataset.event);break;
  }
 }

@@ -106,12 +106,22 @@
       if (error) throw error;
       return data;
     }
+    async function rosterPhotos(keys) {
+      const {data, error} = await client.rpc('sea_mcm_roster_photos',{player_keys:keys});
+      if (error) throw error;
+      return data;
+    }
+    async function matchTeamPhotos(keys) {
+      const {data, error} = await client.rpc('sea_mcm_match_team_photos',{team_keys:keys});
+      if (error) throw error;
+      return data;
+    }
     async function muralPhotos(sport, shift) {
       const {data, error} = await client.rpc('sea_mcm_mural_photos', {sport_id: sport, shift_name: shift});
       if (error) throw error;
       return data;
     }
-    return { auth: client.auth, subscribe, write, statisticsPhotos, muralPhotos };
+    return { auth: client.auth, subscribe, write, statisticsPhotos, rosterPhotos, matchTeamPhotos, muralPhotos };
   }
 
   root.SeaCloud = { create };

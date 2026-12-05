@@ -119,9 +119,10 @@
       <label id="team-group">Grupo<select name="pool"><option>A</option><option>B</option></select></label><label>Turma<input name="className" maxlength="50" placeholder="Ex.: 2º A"></label>
       <label>Capitão<input name="captain" maxlength="70" placeholder="Nome do capitão"></label>
       <label>Foto pública da equipe<input type="file" name="muralPhoto" accept="image/jpeg,image/png,image/webp"></label>
-      <p class="hint">Use uma foto que a equipe autorizou publicar no mural.</p>
+      <p class="hint">Use uma foto que a equipe autorizou publicar no mural e nos confrontos.</p>
       <div id="mural-photo-preview" hidden><img alt="Foto atual da equipe"><label><input type="checkbox" name="removeMuralPhoto"> Remover foto do mural</label></div>
       <div class="player-heading"><label>Jogadores</label><button type="button" class="btn secondary small" id="add-player">+ Adicionar jogador</button></div>
+      <p class="hint">As fotos dos jogadores aparecem no elenco público e podem ser ampliadas. Publique apenas imagens autorizadas pelos atletas e responsáveis.</p>
       <div id="player-inputs" class="player-inputs"></div>
       <label>Observações<textarea name="notes" rows="3" maxlength="500" placeholder="Notas adicionais..."></textarea></label>
       <div class="dialog-actions"><button type="button" class="btn secondary" data-close="team-dialog">Cancelar</button><button type="submit" class="btn primary">Salvar equipe</button></div>
@@ -170,6 +171,11 @@
       </form>
       <button type="button" class="btn secondary small event-undo" id="undo-kick" data-action="undo-match-event" data-event="kicks">Remover última cobrança</button>
     </section>
+  </dialog>
+
+  <dialog id="photo-viewer" class="small-dialog" aria-labelledby="photo-viewer-title">
+    <div class="dialog-head"><h2 id="photo-viewer-title">Foto</h2><button type="button" class="close" data-close="photo-viewer" aria-label="Fechar foto">×</button></div>
+    <img id="photo-viewer-image" alt="">
   </dialog>
 
   <dialog id="message-dialog" class="form-dialog small-dialog"><div class="dialog-head"><h2 id="message-title">Informação</h2><button type="button" class="close" data-close="message-dialog">×</button></div><p id="message-text"></p><div class="dialog-actions"><button class="btn primary" data-close="message-dialog" type="button">Entendi</button></div></dialog>
