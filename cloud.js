@@ -106,11 +106,6 @@
       if (error) throw error;
       return data;
     }
-    async function rosterPhotos(keys) {
-      const {data, error} = await client.rpc('sea_mcm_roster_photos',{player_keys:keys});
-      if (error) throw error;
-      return data;
-    }
     async function matchTeamPhotos(keys) {
       const {data, error} = await client.rpc('sea_mcm_match_team_photos',{team_keys:keys});
       if (error) throw error;
@@ -121,7 +116,7 @@
       if (error) throw error;
       return data;
     }
-    return { auth: client.auth, subscribe, write, statisticsPhotos, rosterPhotos, matchTeamPhotos, muralPhotos };
+    return { auth: client.auth, subscribe, write, statisticsPhotos, matchTeamPhotos, muralPhotos };
   }
 
   root.SeaCloud = { create };

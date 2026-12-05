@@ -120,17 +120,14 @@ dialog{border:0;border-radius:18px;width:min(95vw,600px);max-height:90vh;overflo
 .player-chip { display: inline-flex; gap: 5px; align-items: center; max-width: 100%; overflow-wrap: anywhere; }
 .player-chip img, .player-image img { object-fit: cover; border-radius: 50%; flex-shrink: 0; }
 .team-entry-main { flex: 1; min-width: 0; }
-.roster-portraits { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; margin-top: 14px; max-width: 700px; }
-.roster-portrait { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 5px; border: 1px solid #eee6df; border-radius: 12px; background: #fbf8f5; color: var(--ink); cursor: pointer; font: inherit; }
-.roster-avatar, .roster-avatar-fallback { width: 96px; height: 96px; border: 2px solid #ead9c2; border-radius: 50%; object-fit: cover; }
-.roster-avatar-fallback { display: grid; place-items: center; background: #f2e8dd; color: #754b38; font-size: 21px; font-weight: 800; }
-.roster-portrait-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 12px; font-weight: 750; }
-.roster-portrait small { color: var(--muted); font-size: 11px; }
-.roster-portrait img[hidden], .match-team-photo img[hidden] { display: none; }
+.team-entry-photo { position: relative; flex: 0 0 128px; width: 128px; height: 104px; align-self: center; padding: 0; overflow: hidden; border: 1px solid #ead9c2; border-radius: 12px; background: #f8f2eb; color: #754b38; cursor: pointer; }
+.team-entry-photo img, .team-photo-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.team-photo-fallback { display: grid; place-items: center; font-size: 28px; }
+.team-entry-photo img[hidden], .team-photo-fallback[hidden], .match-team-photo img[hidden] { display: none; }
 .match-team { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
 .match-team.right { justify-content: flex-end; text-align: right; }
-.match-team-photo { position: relative; flex: 0 0 56px; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #f2e8dd; color: #754b38; cursor: pointer; }
-.match-team-photo img, .match-team-fallback { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.match-team-photo { position: relative; flex: 0 0 64px; width: 64px; height: 64px; padding: 3px; border: 1px solid #ead9c2; border-radius: 12px; overflow: hidden; background: #f8f2eb; color: #754b38; cursor: pointer; }
+.match-team-photo img, .match-team-fallback { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 11px; object-fit: contain; }
 .match-team-fallback { display: grid; place-items: center; font-size: 17px; font-weight: 800; }
 #photo-viewer { width: min(92vw, 520px); text-align: center; }
 #photo-viewer-image { display: block; max-width: 100%; max-height: 68vh; margin: 10px auto; object-fit: contain; border-radius: 12px; }
@@ -155,7 +152,7 @@ dialog{border:0;border-radius:18px;width:min(95vw,600px);max-height:90vh;overflo
 .shift-filter{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font-weight:600}.shift-filter select{width:auto;min-width:10rem}.scorer-photo{width:36px;height:36px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:.6rem}
 
 [data-portrait][hidden], [data-gallery][hidden], .scorer-photo[hidden], #team-group[hidden]{display:none}
-@media(max-width:600px){.match-team{gap:5px;font-size:12px}.match-team-photo{flex-basis:48px;width:48px;height:48px}}
+@media(max-width:600px){.team-entry{flex-wrap:wrap}.team-entry-photo{flex-basis:100%;width:100%;height:180px}.match-team{gap:5px;font-size:12px}.match-team-photo{flex-basis:56px;width:56px;height:56px}}
 
 /* Navegação do portal */
 .main-nav { overflow: visible; }

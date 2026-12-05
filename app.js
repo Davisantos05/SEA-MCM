@@ -296,15 +296,9 @@ function sportScreen(){
 }
 function teamRow(c,t){
  const players=t.players;
- return `<article class="team-entry"><div class="team-entry-main"><h3>👥 ${esc(t.name)}</h3><p>Turma: ${esc(t.className||'Não informada')} · Capitão: ${esc(t.captain||'Não informado')} · ${players.length} jogador(es)</p>${players.length?`<div class="roster-portraits">${players.map(p=>{
-   const photo=SeaData.photoSource(p.photo);
-   const key=SeaData.key(c.id,t.id,p.id);
-   const initials=p.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-   return '<button type="button" class="roster-portrait" data-action="view-photo" data-title="'+esc(p.name)+'" aria-label="Ver foto de '+esc(p.name)+'">'+
-     '<span class="roster-avatar-fallback" '+(photo?'hidden':'')+'>'+esc(initials||'•')+'</span><img class="roster-avatar" data-roster-photo-key="'+esc(key)+'" alt="Foto de '+esc(p.name)+'" loading="lazy" '+(photo?'src="'+photo+'"':'hidden')+'>'+
-     '<span class="roster-portrait-name">'+esc(p.name)+'</span>'+
-     (Number.isInteger(p.number)?'<small>#'+p.number+'</small>':'')+'</button>';
- }).join('')}</div>`:''}${t.notes?`<p style="margin-top:8px">${esc(t.notes)}</p>`:''}</div>${canEdit()?`<div class="competition-actions"><button class="btn secondary small" data-action="edit-team" data-id="${esc(t.id)}">Editar</button><button class="btn danger small" data-action="delete-team" data-id="${esc(t.id)}">Arquivar</button></div>`:''}</article>`;
+ const photo=SeaData.teamPhotoSource(t.muralPhoto);
+ const key=SeaData.key(c.id,t.id);
+ return `<article class="team-entry"><button type="button" class="team-entry-photo" data-action="view-photo" data-title="${esc(t.name)}" aria-label="Ampliar foto da equipe ${esc(t.name)}"><span class="team-photo-fallback" ${photo?'hidden':''}>👥</span><img data-team-photo-key="${esc(key)}" alt="Foto da equipe ${esc(t.name)}" loading="lazy" ${photo?'src="'+photo+'"':'hidden'}></button><div class="team-entry-main"><h3>${esc(t.name)}</h3><p>Turma: ${esc(t.className||'Não informada')} · Capitão: ${esc(t.captain||'Não informado')} · ${players.length} jogador(es)</p>${players.length?`<div class="chip-row" style="margin-top:9px">${players.map(p=>'<span class="chip player-chip"><strong>'+esc(p.name)+'</strong>'+(Number.isInteger(p.number)?'<small class="player-jersey">#'+p.number+'</small>':'')+'</span>').join('')}</div>`:''}${t.notes?`<p style="margin-top:8px">${esc(t.notes)}</p>`:''}</div>${canEdit()?`<div class="competition-actions"><button class="btn secondary small" data-action="edit-team" data-id="${esc(t.id)}">Editar</button><button class="btn danger small" data-action="delete-team" data-id="${esc(t.id)}">Arquivar</button></div>`:''}</article>`;
 }
 function matchItem(c,m){
  const teams=[c.teams.find(t=>t.id===m.teamA),c.teams.find(t=>t.id===m.teamB)];
@@ -514,16 +508,10 @@ async function loadStatisticsPhotos(){
 }
 async function loadPublicPhotos(){
  if(!cloud||state.user?.provider==='local')return;
- const roster=[...document.querySelectorAll('img[data-roster-photo-key][hidden]')];
  const teams=[...document.querySelectorAll('img[data-team-photo-key][hidden]')];
- const playerKeys=[...new Set(roster.map(img=>img.dataset.rosterPhotoKey).filter(Boolean))];
  const teamKeys=[...new Set(teams.map(img=>img.dataset.teamPhotoKey).filter(Boolean))];
  try{
-   const [playerPhotos,teamPhotos]=await Promise.all([
-     playerKeys.length?cloud.rosterPhotos(playerKeys):{},
-     teamKeys.length?cloud.matchTeamPhotos(teamKeys):{}
-   ]);
-   for(const img of roster){const src=SeaData.photoSource(playerPhotos[img.dataset.rosterPhotoKey]);if(img.isConnected&&src){img.src=src;img.hidden=false;if(img.previousElementSibling)img.previousElementSibling.hidden=true}}
+   const teamPhotos=teamKeys.length?await cloud.matchTeamPhotos(teamKeys):{};
    for(const img of teams){const src=SeaData.teamPhotoSource(teamPhotos[img.dataset.teamPhotoKey]);if(img.isConnected&&src){img.src=src;img.hidden=false;if(img.previousElementSibling)img.previousElementSibling.hidden=true}}
  }catch(error){console.warn('Fotos públicas indisponíveis',error.code)}
 }
