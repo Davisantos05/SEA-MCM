@@ -106,7 +106,12 @@
       if (error) throw error;
       return data;
     }
-    return { auth: client.auth, subscribe, write, statisticsPhotos };
+    async function muralPhotos(sport, shift) {
+      const {data, error} = await client.rpc('sea_mcm_mural_photos', {sport_id: sport, shift_name: shift});
+      if (error) throw error;
+      return data;
+    }
+    return { auth: client.auth, subscribe, write, statisticsPhotos, muralPhotos };
   }
 
   root.SeaCloud = { create };

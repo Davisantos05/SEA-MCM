@@ -31,7 +31,7 @@ const badgeStatus=c=>c.status==='Em andamento'?'active':c.status==='Concluído'?
 const localData=loadData();
 let db=structuredClone(localData), baseline=[], versions=new Map(), orders=new Map();
 let cloud, cloudInit, stopSync, saving=false, syncReady=false, syncFailed=false;
-const state={user:null,mode:'public',page:'inicio',sport:null,comp:null,tab:'equipes',selectedStanding:null,authEmail:'',query:'',shift:''};
+const state={user:null,mode:'public',page:'inicio',sport:null,comp:null,tab:'equipes',selectedStanding:null,authEmail:'',muralSport:'',shift:''};
 let toastTimer;
 function safeRead(key){try{return localStorage.getItem(key)}catch{return null}}
 function migrate(items){return SeaData.prepareBackup(items,SPORTS)}
@@ -412,14 +412,47 @@ function operationScreen(){
  const section=(name,arr,desc)=>`<div class="row-heading">${title(name,`${arr.length}`)}</div>`+(arr.length?`<div class="list-stack">${arr.map(m=>matchItem(m.competition,m)).join('')}</div>`:empty(desc,'Não há partidas nessa situação.'));
  return header('Operação do Dia','Acompanhe partidas em andamento, próximas, atrasadas e finalizadas.','◷','dark')+section('🔴 Acontecendo agora',live,'Nenhuma partida em andamento')+section('🔵 Próximas partidas',upcoming,'Nenhuma partida agendada')+section('🟠 Atrasadas',late,'Nenhuma partida atrasada')+section('🟢 Finalizadas',done,'Nenhuma partida finalizada');
 }
-function searchScreen(){
- const q=state.query.toLocaleLowerCase('pt-BR');
- const comps=visibleCompetitions().filter(c=>(c.name+' '+getSport(c.sport).name).toLocaleLowerCase('pt-BR').includes(q));
- const teams=visibleCompetitions().flatMap(c=>c.teams.filter(t=>(t.name+' '+t.className+' '+t.captain).toLocaleLowerCase('pt-BR').includes(q)).map(t=>({t,c})));
- return header('Pesquisa','Localize campeonatos, turmas e equipes.','⌕')+
- `<label class="search-label">Buscar<input id="global-search" type="search" autocomplete="off" placeholder="Campeonato, equipe ou turma" value="${esc(state.query)}"></label>`+
- title('Campeonatos')+(comps.length?`<div class="list-stack">${comps.map(competitionCard).join('')}</div>`:empty('Nenhum campeonato encontrado','Tente outro termo.'))+
- title('Equipes')+(teams.length?`<div class="list-stack">${teams.map(({t,c})=>`<article class="team-entry"><div><b>${esc(t.name)}</b><p>${esc(c.name)} · ${esc(t.className)}</p></div><button class="btn secondary small" data-action="open-comp" data-id="${esc(c.id)}">Abrir</button></article>`).join('')}</div>`:empty('Nenhuma equipe encontrada','Tente outro termo.'));
+function muralScreen(){
+ const competitions=visibleCompetitions().filter(c=>c.teams.length);
+ const sports=SPORTS.filter(s=>competitions.some(c=>c.sport===s.id));
+ const heading=header('Mural dos Times','Veja as fotos das equipes por modalidade.','📸');
+ if(!sports.length)return heading+empty('Nenhuma equipe neste turno','Escolha outro turno para ver as equipes.');
+ const sport=sports.find(s=>s.id===state.muralSport)||sports[0];
+ const select='<label class="mural-filter">Modalidade<select id="mural-sport">'+sports.map(s=>
+   `<option value="${s.id}" ${sport.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('')+'</select></label>';
+ return heading+select+competitions.filter(c=>c.sport===sport.id).map(c=>
+   title(esc(c.name),c.shift||'')+`<div class="mural-grid">${c.teams.map(t=>`
+     <article class="mural-card">
+       <div class="mural-frame">
+         <span class="mural-placeholder">Foto ainda não publicada</span>
+         <img data-mural-key="${esc(SeaData.key(c.id,t.id))}" alt="Foto da equipe ${esc(t.name)}" loading="lazy" hidden>
+       </div>
+       <div class="mural-caption"><h3>${esc(t.name)}</h3>${t.className?`<small>${esc(t.className)}</small>`:''}</div>
+     </article>`).join('')}</div>`).join('');
+}
+async function loadMuralPhotos(){
+ const select=$('#mural-sport');
+ if(!select)return;
+ const frames=$$('img[data-mural-key]');
+ const localPhotos=new Map(visibleCompetitions().filter(c=>c.sport===select.value).flatMap(c=>
+   c.teams.map(t=>[SeaData.key(c.id,t.id),t.muralPhoto])));
+ try{
+   const local=state.user?.provider==='local';
+   if(!local&&!cloud)return;
+   const photos=local?Object.fromEntries(localPhotos):await cloud.muralPhotos(select.value,state.shift);
+   for(const frame of frames){
+     const src=SeaData.teamPhotoSource(photos?.[frame.dataset.muralKey]);
+     if(!src||!frame.isConnected)continue;
+     frame.src=src;
+     frame.hidden=false;
+     frame.previousElementSibling.hidden=true;
+   }
+ }catch(error){
+   if(select.isConnected)frames.forEach(frame=>{
+     frame.previousElementSibling.textContent='Foto indisponível no momento';
+   });
+   console.warn('Fotos do mural indisponíveis',error.code);
+ }
 }
 function adminScreen(){
  if(!canEdit())return empty('Área restrita','Entre como organizador para gerenciar as modalidades.');
@@ -432,9 +465,10 @@ function adminScreen(){
 }
 function render(){
  if(!state.user)return;
- const screens={historico:historyScreen,inicio:homeScreen,competicoes:competitionsScreen,verao:()=>seasonScreen('verao'),inverno:()=>seasonScreen('inverno'),partidas:matchesScreen,classificacao:classificationScreen,estatisticas:statisticsScreen,equipes:teamsScreen,operacao:operationScreen,pesquisa:searchScreen,administracao:adminScreen,sport:sportScreen,competition:competitionScreen};
+ const screens={historico:historyScreen,inicio:homeScreen,competicoes:competitionsScreen,verao:()=>seasonScreen('verao'),inverno:()=>seasonScreen('inverno'),partidas:matchesScreen,classificacao:classificationScreen,estatisticas:statisticsScreen,equipes:teamsScreen,operacao:operationScreen,mural:muralScreen,administracao:adminScreen,sport:sportScreen,competition:competitionScreen};
  $('#content').innerHTML=(state.page==='competition'?'':shiftFilter())+(screens[state.page]||homeScreen)();
  if(state.page==='estatisticas')void loadStatisticsPhotos();
+ if(state.page==='mural')void loadMuralPhotos();
  const currentNav=['verao','inverno','sport','competition'].includes(state.page)?'competicoes':state.page;
  $$('#main-nav button[data-page]').forEach(button=>{
    const active=button.dataset.page===currentNav;
@@ -467,12 +501,7 @@ async function loadStatisticsPhotos(){
    }
  }catch(error){console.warn('Fotos da artilharia indisponíveis',error.code)}
 }
-function renderLive(){
- const field=$('#global-search');
- const selection=field&&field===document.activeElement?[field.selectionStart,field.selectionEnd]:null;
- render();
- if(selection){const input=$('#global-search');input?.focus();input?.setSelectionRange(...selection)}
-}
+function renderLive(){render()}
 function ensureAdmin(){
  if(saving){notify('Aguarde a gravação em andamento.',true);return false}
  if(!canEdit()){notify('Ação exclusiva do organizador com o Supabase conectado.',true);return false}
@@ -539,6 +568,11 @@ function openTeamForm(t=null){
  if(!ensureAdmin())return;const c=getComp();if(!c){notify('Selecione um campeonato.',true);return}
  const f=$('#team-form');f.reset();pinForm(f,c);f.elements.id.value=t?.id||'';f.elements.name.value=t?.name||'';f.elements.className.value=t?.className||'';f.elements.captain.value=t?.captain||'';f.elements.notes.value=t?.notes||'';
  $('#team-group').hidden=c.format!=='grupos';f.elements.pool.value=t?.pool||'A';
+ const preview=$('#mural-photo-preview');
+ const photo=SeaData.teamPhotoSource(t?.muralPhoto);
+ preview.hidden=!photo;
+ if(photo)preview.querySelector('img').src=photo;
+ else preview.querySelector('img').removeAttribute('src');
  playerInputs(t?.players||[]);$('#team-form-title').textContent=t?'Editar equipe':'Nova equipe';showDialog('#team-dialog');
 }
 function openMatchForm(m=null){
@@ -786,15 +820,20 @@ async function submitTeam(e){
  if(c.teams.some(t=>t.name.toLowerCase()===name.toLowerCase()&&t.id!==tid)){
    notify('Já existe uma equipe com esse nome neste campeonato.',true);return;
  }
- let players;
+ let players,muralPhoto;
  try{
    f.querySelector('[type="submit"]').disabled=true;
-   players=await readPlayers(c.teams.find(t=>t.id===tid));
+   const old=c.teams.find(t=>t.id===tid);
+   const file=f.elements.muralPhoto.files[0];
+   [players,muralPhoto]=await Promise.all([
+     readPlayers(old),
+     file?SeaData.prepareTeamPhoto(file):f.elements.removeMuralPhoto.checked?'':SeaData.teamPhotoSource(old?.muralPhoto)
+   ]);
  }catch(err){notify(err.message,true);return}
  finally{f.querySelector('[type="submit"]').disabled=false}
  if(!$('#team-dialog').open||!checkForm(f))return;
  const current=db.find(x=>x.id===c.id);
- const entry={name,pool:c.format==='grupos'?f.elements.pool.value:'',className:f.elements.className.value.trim(),captain:f.elements.captain.value.trim(),notes:f.elements.notes.value.trim(),players};
+ const entry={name,pool:c.format==='grupos'?f.elements.pool.value:'',className:f.elements.className.value.trim(),captain:f.elements.captain.value.trim(),notes:f.elements.notes.value.trim(),players,muralPhoto};
  const team=current.teams.find(t=>t.id===tid);
  if(team)Object.assign(team,entry);
  else current.teams.push({id:id(),...entry});
@@ -854,8 +893,8 @@ function bindUI(){
  $('#penalty-form').addEventListener('submit',e=>{e.preventDefault();saveEvent(e.currentTarget,'kicks')});
  $('#match-status').addEventListener('change',syncScoreVisibility);
  $('#add-player').addEventListener('click',()=>addPlayerInput());
- $('#content').addEventListener('change',e=>{if(e.target.id==='shift-filter'){state.shift=e.target.value;render()}else if(e.target.id==='standings-select'){state.selectedStanding=e.target.value;render()}else if(e.target.id==='import-data')importData(e.target.files?.[0])});
- $('#content').addEventListener('input',e=>{if(e.target.id==='global-search'){const start=e.target.selectionStart;state.query=e.target.value;const panel=searchScreen();$('#content').innerHTML=panel;const field=$('#global-search');field.focus();field.setSelectionRange(start,start)}});
+ $('#content').addEventListener('change',e=>{if(e.target.id==='mural-sport'){state.muralSport=e.target.value;render();$('#mural-sport')?.focus()}else if(e.target.id==='shift-filter'){state.shift=e.target.value;render()}else if(e.target.id==='standings-select'){state.selectedStanding=e.target.value;render()}else if(e.target.id==='import-data')importData(e.target.files?.[0])});
+
 }
 function start(){
  try{bindUI();void enterVisitor();window.SEA_BOOT_OK=true}

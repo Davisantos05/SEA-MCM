@@ -33,6 +33,7 @@
           name: String(t.name || t.nome || 'Equipe'),
           className: String(t.className || ''),
           pool: t.pool || '',
+          muralPhoto: teamPhotoSource(t.muralPhoto),
           captain: String(t.captain || ''),
           notes: String(t.notes || ''),
           players: list(t.players).filter(Boolean).map((p, j) => ({
@@ -66,19 +67,22 @@
     });
   }
 
-  function photoSource(photo) {
-    return typeof photo === 'string' && photo.length <= 24000 &&
+  function photoSource(photo, maxLength = 24000) {
+    return typeof photo === 'string' && photo.length <= maxLength &&
       /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo) ? photo : '';
   }
 
-  async function preparePhoto(file) {
+  const teamPhotoSource = photo => photoSource(photo, 180000);
+  const prepareTeamPhoto = file => preparePhoto(file, 760, 180000);
+
+  async function preparePhoto(file, maxSide = 160, maxLength = 24000) {
     if (!file || !/^image\/(?:jpeg|png|webp)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
       throw new Error('Use uma imagem JPEG, PNG ou WebP de até 8 MB.');
     }
     const image = await createImageBitmap(file);
     try {
       const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 160 / Math.max(image.width, image.height));
+      const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       const ctx = canvas.getContext('2d');
@@ -87,7 +91,7 @@
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.78, 0.6, 0.45, 0.3]) {
         const photo = canvas.toDataURL('image/jpeg', quality);
-        if (photoSource(photo)) return photo;
+        if (photoSource(photo, maxLength)) return photo;
       }
       throw new Error('Escolha uma foto com menos detalhes.');
     } finally {
@@ -150,7 +154,7 @@
     }));
   }
 
-  const api = { collections, prepareBackup, preparePhoto, photoSource, plan, join, key, same };
+  const api = { collections, prepareBackup, preparePhoto, photoSource, prepareTeamPhoto, teamPhotoSource, plan, join, key, same };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SeaData = api;
 })(globalThis);

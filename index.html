@@ -87,7 +87,7 @@
               <button type="button" data-page="classificacao" class="nav-link">Classificação</button>
               <button type="button" data-page="equipes" class="nav-link">Equipes</button>
               <button type="button" data-page="operacao" class="nav-link">Operação</button>
-              <button type="button" data-page="pesquisa" class="nav-link">Pesquisa</button>
+              <button type="button" data-page="mural" class="nav-link">Mural dos Times</button>
               <button type="button" data-page="administracao" class="nav-link admin-control is-hidden">Administração</button>
             </div>
           </details>
@@ -118,6 +118,9 @@
       <label>Nome da equipe *<input name="name" required maxlength="70" placeholder="Ex.: Time Azul"></label>
       <label id="team-group">Grupo<select name="pool"><option>A</option><option>B</option></select></label><label>Turma<input name="className" maxlength="50" placeholder="Ex.: 2º A"></label>
       <label>Capitão<input name="captain" maxlength="70" placeholder="Nome do capitão"></label>
+      <label>Foto pública da equipe<input type="file" name="muralPhoto" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="hint">Use uma foto que a equipe autorizou publicar no mural.</p>
+      <div id="mural-photo-preview" hidden><img alt="Foto atual da equipe"><label><input type="checkbox" name="removeMuralPhoto"> Remover foto do mural</label></div>
       <div class="player-heading"><label>Jogadores</label><button type="button" class="btn secondary small" id="add-player">+ Adicionar jogador</button></div>
       <div id="player-inputs" class="player-inputs"></div>
       <label>Observações<textarea name="notes" rows="3" maxlength="500" placeholder="Notas adicionais..."></textarea></label>
