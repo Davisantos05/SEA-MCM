@@ -140,3 +140,31 @@ dialog{border:0;border-radius:18px;width:min(95vw,600px);max-height:90vh;overflo
 .shift-filter{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font-weight:600}.shift-filter select{width:auto;min-width:10rem}.scorer-photo{width:36px;height:36px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:.6rem}
 
 [data-portrait][hidden], [data-gallery][hidden], .scorer-photo[hidden], #team-group[hidden]{display:none}
+
+/* Navegação do portal */
+.main-nav { overflow: visible; }
+.nav-more { position: relative; }
+.nav-more summary { cursor: pointer; list-style: none; }
+.nav-more summary::-webkit-details-marker { display: none; }
+.nav-more summary::after { content: ' ▾'; }
+.nav-more-panel {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: calc(100% + 5px);
+  min-width: 150px;
+  padding: 6px;
+  background: var(--wine);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px #23141a33;
+}
+.nav-more-panel button { display: block; width: 100%; text-align: start; }
+.season-card-action { margin-inline-start: auto; white-space: nowrap; color: var(--wine); font-weight: 750; }
+.player-jersey { opacity: .8; }
+@media (max-width: 600px) {
+  .main-nav { justify-content: space-between; }
+  .main-nav > .nav-link, .nav-more > summary { padding: 10px 5px; font-size: 11px; }
+  .season-card-action { font-size: 12px; }
+}
+
+.roster-row .public-name-field { grid-column: 1 / -1; }

@@ -77,16 +77,20 @@
         <button type="button" class="brand-button" data-page="inicio"><img src="assets/escudo-sea-mcm.jpeg" alt="Escudo SEA-MCM"><span><b>SEA-MCM</b><small>Jogos Escolares</small></span></button>
         <nav id="main-nav" class="main-nav" aria-label="Navegação principal">
           <button data-page="inicio" class="nav-link active"><span>Início</span></button>
-          <button data-page="verao" class="nav-link">☀ <span>Verão</span></button>
-          <button data-page="inverno" class="nav-link">❄ <span>Inverno</span></button>
-          <button data-page="partidas" class="nav-link">▣ <span>Partidas</span></button>
-          <button data-page="historico" class="nav-link">▣ <span>Histórico</span></button>
-          <button data-page="classificacao" class="nav-link">▤ <span>Classificação</span></button>
-          <button data-page="estatisticas" class="nav-link">◫ <span>Estatísticas</span></button>
-          <button data-page="equipes" class="nav-link">♙ <span>Equipes</span></button>
-          <button data-page="operacao" class="nav-link">◷ <span>Operação</span></button>
-          <button data-page="pesquisa" class="nav-link">⌕ <span>Pesquisa</span></button>
-          <button data-page="administracao" class="nav-link admin-control">⚙ <span>Administração</span></button>
+          <button type="button" data-page="competicoes" class="nav-link">Competições</button>
+          <button type="button" data-page="partidas" class="nav-link">Partidas</button>
+          <button type="button" data-page="estatisticas" class="nav-link">Estatísticas</button>
+          <details id="more-nav" class="nav-more">
+            <summary class="nav-link">Mais</summary>
+            <div class="nav-more-panel">
+              <button type="button" data-page="historico" class="nav-link">Histórico</button>
+              <button type="button" data-page="classificacao" class="nav-link">Classificação</button>
+              <button type="button" data-page="equipes" class="nav-link">Equipes</button>
+              <button type="button" data-page="operacao" class="nav-link">Operação</button>
+              <button type="button" data-page="pesquisa" class="nav-link">Pesquisa</button>
+              <button type="button" data-page="administracao" class="nav-link admin-control is-hidden">Administração</button>
+            </div>
+          </details>
         </nav>
         <div class="profile-box"><span class="account-avatar" id="account-avatar">V</span><div><b id="account-name">Visitante</b><small id="account-role">Público</small></div><button type="button" class="header-exit" data-action="logout" title="Sair">↪</button></div>
       </div>

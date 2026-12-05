@@ -38,6 +38,7 @@
           players: list(t.players).filter(Boolean).map((p, j) => ({
             id: String(p.id || 'legacy-p-' + j),
             name: String(p.name || p.nome || (typeof p === 'string' ? p : 'Jogador')),
+            publicName: typeof p.publicName === 'string' ? p.publicName.trim().slice(0,60) : '',
             number: Number.isInteger(p.number) ? p.number : null,
             photo: typeof p.photo === 'string' ? p.photo : ''
           }))
