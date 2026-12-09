@@ -171,6 +171,27 @@
       </form>
       <button type="button" class="btn secondary small event-undo" id="undo-kick" data-action="undo-match-event" data-event="kicks">Remover última cobrança</button>
     </section>
+    <section id="cards-detail">
+      <h3>Cartões</h3>
+      <ol class="event-log" id="card-log"></ol>
+      <form id="card-form">
+        <div class="form-grid">
+          <label>Jogador<select name="player" required></select></label>
+          <label>Cartão<select name="type"><option value="yellow">Amarelo</option><option value="red">Vermelho</option></select></label>
+        </div>
+        <button type="submit" class="btn primary">Registrar cartão</button>
+      </form>
+      <button type="button" class="btn secondary small event-undo" id="undo-card" data-action="undo-match-event" data-event="cards">Remover último cartão</button>
+    </section>
+    <section id="best-player-detail">
+      <h3>Melhor do jogo</h3>
+      <p id="best-player-summary"></p>
+      <form id="best-player-form">
+        <label>Escolher jogador<select name="player"></select></label>
+        <button type="submit" class="btn primary">Salvar melhor do jogo</button>
+      </form>
+      <button type="button" class="btn secondary small" id="clear-best-player">Remover destaque</button>
+    </section>
   </dialog>
 
   <dialog id="photo-viewer" class="small-dialog" aria-labelledby="photo-viewer-title">

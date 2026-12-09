@@ -60,7 +60,11 @@
             scoreA: status === 'scheduled' ? null : scoreA,
             scoreB: status === 'scheduled' ? null : scoreB,
             goals: list(m.goals),
-            kicks: list(m.kicks)
+            kicks: list(m.kicks),
+            cards: list(m.cards).filter(card => card && ['yellow','red'].includes(card.type) && card.teamId && card.playerId),
+            playerOfMatch: m.playerOfMatch && m.playerOfMatch.teamId && m.playerOfMatch.playerId
+              ? {teamId:String(m.playerOfMatch.teamId),playerId:String(m.playerOfMatch.playerId),name:String(m.playerOfMatch.name||'')}
+              : null
           };
         })
       };
